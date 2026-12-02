@@ -1,0 +1,52 @@
+
+name: Build Snake iPhone Simulator App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip source project
+        run: |
+          unzip -o Somthing-Snake-iOS-Source.zip -d source
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: source/Somthing-Snake-iOS
+        run: xcodegen generate
+
+      - name: Build iPhone Simulator app
+        working-directory: source/Somthing-Snake-iOS
+        run: |
+          xcodebuild \
+            -project Snake.xcodeproj \
+            -scheme Snake \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Snake.app
+        run: |
+          mkdir -p output
+          cp -R source/Somthing-Snake-iOS/build/DerivedData/Build/Products/Release-iphonesimulator/Snake.app output/
+          cd output
+          zip -r ../Snake-iPhone-Simulator.zip Snake.app
+
+      - name: Upload compiled app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snake-iPhone-Simulator
+          path: Snake-iPhone-Simulator.zip
